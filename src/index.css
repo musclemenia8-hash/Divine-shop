@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Final Approved Three-Color System */
+  --color-cream: #F5E3D8;
+  --color-cream-tint: #ECD4C5;
+  --color-forest: #263D2B;
+  --color-forest-deep: #1D3021;
+  --color-nut: #A66A3F;
+  --color-nut-deep: #8C5630;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #F5E3D8;
+    color: #263D2B;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #F5E3D8;
+    color: #263D2B;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+}
+
+/* Ultra-smooth seamless marquee for the top announcement strip */
+@keyframes divine-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.divine-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: divine-marquee var(--marquee-duration, 32s) linear infinite;
+}
+
+.divine-marquee-container:hover .divine-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .divine-marquee-track {
+    animation: none;
+  }
+}
+
+/* Hide scrollbars cleanly for swipeable carousels */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Safe area bottom padding for mobile floating nav */
+.pb-mobile-nav {
+  padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .pb-mobile-nav {
+    padding-bottom: 0;
+  }
+}
