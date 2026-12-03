@@ -253,7 +253,11 @@ async function startServer() {
   // never relies blindly on frontend cart prices.
   // ===========================================================================
   app.post('/api/checkout/validate-prices', async (req, res) => {
+    const COD_DELIVERY_CHARGE_INR = 100;
     const rawItems = Array.isArray(req.body?.items) ? req.body.items.slice(0, 50) : [];
+    const paymentMethod = req.body?.paymentMethod === 'cod' ? 'cod' : 'prepaid';
+    const codFee = paymentMethod === 'cod' ? COD_DELIVERY_CHARGE_INR : 0;
+
     if (rawItems.length === 0) {
       res.status(400).json({ valid: false, error: 'No items provided for checkout validation.' });
       return;
@@ -347,6 +351,9 @@ async function startServer() {
       valid: validatedItems.every((i) => i.available),
       priceChanged: anyPriceChanged,
       subtotal,
+      paymentMethod,
+      codFee,
+      total: subtotal + codFee,
       hasPendingPricing,
       items: validatedItems,
     });

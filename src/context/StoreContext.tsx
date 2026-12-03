@@ -15,6 +15,7 @@ import {
   REMOVED_CATEGORY_IDS,
   REMOVED_CATEGORY_SLUGS,
   REMOVED_PRODUCT_SKUS,
+  VERIFIED_PRODUCT_VIDEOS,
 } from '../data/masterCatalogue';
 import {
   fetchCategories,
@@ -262,12 +263,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               }
             }
 
+            const verifiedVideo = VERIFIED_PRODUCT_VIDEOS[upperSku]?.url;
+            const isLegacyProductVideo = Boolean(
+              prod.videoUrl &&
+                (prod.videoUrl.includes('VN20261130_') ||
+                  prod.videoUrl.includes('VN20261202_214446_04264fd3') ||
+                  prod.videoUrl.includes('gemini_generated_video_'))
+            );
+            const resolvedVideoUrl =
+              prod.videoUrl?.trim() && !isLegacyProductVideo
+                ? prod.videoUrl
+                : verifiedVideo || '';
+
             return {
               ...prod,
               name: resolvedName,
               slug: resolvedSlug,
               variants: resolvedVariants,
               images: mergedImages,
+              videoUrl: resolvedVideoUrl,
             };
           });
 

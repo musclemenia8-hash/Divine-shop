@@ -98,6 +98,8 @@
         "subtotal": { "type": "number" },
         "discountAmount": { "type": "number" },
         "couponCode": { "type": "string", "maxLength": 50 },
+        "paymentMethod": { "type": "string", "enum": ["prepaid", "cod"] },
+        "codFee": { "type": "number" },
         "total": { "type": "number" },
         "hasPendingPricing": { "type": "boolean" },
         "status": { "type": "string", "enum": ["pending_whatsapp", "confirmed", "packed", "shipped", "delivered", "cancelled"] },

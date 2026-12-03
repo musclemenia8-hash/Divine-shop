@@ -116,6 +116,8 @@ export type OrderStatus =
   | 'delivered'
   | 'cancelled';
 
+export type PaymentMethod = 'prepaid' | 'cod';
+
 export interface Order {
   id: string;
   orderNumber: string;
@@ -130,6 +132,8 @@ export interface Order {
   subtotal: number;
   discountAmount?: number;
   couponCode?: string;
+  paymentMethod?: PaymentMethod;
+  codFee?: number;
   total: number;
   hasPendingPricing?: boolean;
   status: OrderStatus;

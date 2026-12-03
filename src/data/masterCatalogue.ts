@@ -52,41 +52,79 @@ export const DEFAULT_STOREFRONT_SETTINGS: StorefrontSettings = {
     'A Kashmir-inspired natural products house dedicated to quality dry fruits, saffron, honey, spices, botanicals, oils, and skincare across India.',
 };
 
+// Optimized Branded Product Videos & Posters
+// Desktop 720p H.264 faststart + lightweight 480p mobile/slow-internet H.264 streams + instant posters
+export const VERIFIED_PRODUCT_VIDEOS: Record<
+  string,
+  { url: string; mobileUrl: string; posterUrl: string }
+> = {
+  'DRY-ALM-005': {
+    url: '/assets/optimized/VN20261202_215206_feb4ee9c_web.mp4',
+    mobileUrl: '/assets/optimized/VN20261202_215206_feb4ee9c_mobile.mp4',
+    posterUrl: '/assets/optimized/VN20261202_215206_feb4ee9c_poster.jpg',
+  },
+  'DRY-WAL-006': {
+    url: '/assets/optimized/VN20261202_215017_c57f7d7b_web.mp4',
+    mobileUrl: '/assets/optimized/VN20261202_215017_c57f7d7b_mobile.mp4',
+    posterUrl: '/assets/optimized/VN20261202_215017_c57f7d7b_poster.jpg',
+  },
+  'SAF-KES-018': {
+    url: '/assets/optimized/saffron_v2_web.mp4',
+    mobileUrl: '/assets/optimized/saffron_v2_mobile.mp4',
+    posterUrl: '/assets/optimized/saffron_v2_poster.jpg',
+  },
+  'SAF-SHI-019': {
+    url: '/assets/optimized/VN20261202_214632_181da57c_web.mp4',
+    mobileUrl: '/assets/optimized/VN20261202_214632_181da57c_mobile.mp4',
+    posterUrl: '/assets/optimized/VN20261202_214632_181da57c_poster.jpg',
+  },
+  'HNY-ACA-043': {
+    url: '/assets/optimized/VN20261202_215426_6e5a7088_web.mp4',
+    mobileUrl: '/assets/optimized/VN20261202_215426_6e5a7088_mobile.mp4',
+    posterUrl: '/assets/optimized/VN20261202_215426_6e5a7088_poster.jpg',
+  },
+  'HNY-VRA-047': {
+    url: '/assets/optimized/VN20261202_220802_063730a8_web.mp4',
+    mobileUrl: '/assets/optimized/VN20261202_220802_063730a8_mobile.mp4',
+    posterUrl: '/assets/optimized/VN20261202_220802_063730a8_poster.jpg',
+  },
+};
+
 // STRICT HERO SEQUENCE: EXACTLY 4 VIDEOS FOLLOWED BY 4 IMAGES (TOTAL: 8 ITEMS)
 export const DEFAULT_MEDIA_SETTINGS: MediaSettings = {
-  heroSlideDurationMs: 4200,
+  heroSlideDurationMs: 4500,
   heroVideos: [
     {
       id: 'HERO-VID-01',
       slotIndex: 0,
       productLabel: 'Kashmiri Mamra Almonds',
       title: 'Kashmiri Mamra Almonds',
-      url: '/assets/aistudio/VN20261130_154109_c6e7cf04.mp4',
-      posterUrl: '',
+      url: VERIFIED_PRODUCT_VIDEOS['DRY-ALM-005'].url,
+      posterUrl: VERIFIED_PRODUCT_VIDEOS['DRY-ALM-005'].posterUrl,
     },
     {
       id: 'HERO-VID-02',
       slotIndex: 1,
-      productLabel: 'HoneyVora',
-      title: 'HoneyVora — Dry Fruits with Pure Honey',
-      url: '/assets/aistudio/VN20261130_152451_dd3e605d.mp4',
-      posterUrl: '',
+      productLabel: 'Kashmiri Saffron',
+      title: 'Pure Kashmiri Saffron Strands',
+      url: VERIFIED_PRODUCT_VIDEOS['SAF-KES-018'].url,
+      posterUrl: VERIFIED_PRODUCT_VIDEOS['SAF-KES-018'].posterUrl,
     },
     {
       id: 'HERO-VID-03',
       slotIndex: 2,
-      productLabel: 'Kashmiri Saffron',
-      title: 'Pure Kashmiri Saffron Strands',
-      url: '/assets/aistudio/gemini_generated_video_67b656c9_898a2896.mp4',
-      posterUrl: '',
+      productLabel: 'Acacia Honey',
+      title: 'Pure Kashmir Acacia Honey',
+      url: VERIFIED_PRODUCT_VIDEOS['HNY-ACA-043'].url,
+      posterUrl: VERIFIED_PRODUCT_VIDEOS['HNY-ACA-043'].posterUrl,
     },
     {
       id: 'HERO-VID-04',
       slotIndex: 3,
       productLabel: 'Kashmiri Walnuts',
       title: 'Kashmiri Walnuts & Kernels',
-      url: '/assets/aistudio/VN20261130_152137_a4d8f850.mp4',
-      posterUrl: '',
+      url: VERIFIED_PRODUCT_VIDEOS['DRY-WAL-006'].url,
+      posterUrl: VERIFIED_PRODUCT_VIDEOS['DRY-WAL-006'].posterUrl,
     },
   ],
   heroImages: VERIFIED_KASHMIR_HERITAGE_IMAGES.map((item, idx) => ({
@@ -136,8 +174,8 @@ export const DEFAULT_MEDIA_SETTINGS: MediaSettings = {
       id: 'FOOTER-MEDIA-04',
       slotType: 'video',
       label: 'Brand Film Highlight',
-      url: '/assets/aistudio/gemini_generated_video_67b656c9_898a2896.mp4',
-      posterUrl: '',
+      url: VERIFIED_PRODUCT_VIDEOS['SAF-KES-018'].url,
+      posterUrl: VERIFIED_PRODUCT_VIDEOS['SAF-KES-018'].posterUrl,
     },
   ],
 };
@@ -920,7 +958,7 @@ export const MASTER_PRODUCTS: Product[] = RAW_MASTER_PRODUCTS.map((row) => {
     ingredients: '',
     origin: row.origin || '',
     images: VERIFIED_PRODUCT_IMAGES[row.sku] ? { ...VERIFIED_PRODUCT_IMAGES[row.sku] } : {},
-    videoUrl: '',
+    videoUrl: VERIFIED_PRODUCT_VIDEOS[row.sku]?.url || '',
     variants: buildVariantsForSku(row.sku),
     status: 'active',
     availability: 'in_stock',

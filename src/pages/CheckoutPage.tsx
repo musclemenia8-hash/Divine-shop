@@ -14,8 +14,10 @@ import { useStore } from '../context/StoreContext';
 import { createOrderRecord } from '../lib/storeService';
 import { formatINR, validateIndianMobile, validateIndianPinCode } from '../lib/validation';
 import { buildWhatsAppDeepLink, buildWhatsAppOrderMessage } from '../lib/whatsapp';
-import { Order, OrderItem } from '../types';
+import { Order, OrderItem, PaymentMethod } from '../types';
 import { LOCAL_RECENT_ORDERS_KEY } from './MyOrdersPage';
+
+const COD_DELIVERY_CHARGE_INR = 100;
 
 const INDIAN_STATES = [
   'Andhra Pradesh',
@@ -90,6 +92,7 @@ export const CheckoutPage: React.FC = () => {
   const [city, setCity] = useState('');
   const [stateName, setStateName] = useState('');
   const [pinCode, setPinCode] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('prepaid');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const [couponInput, setCouponInput] = useState(appliedCoupon?.code || '');
@@ -136,7 +139,8 @@ export const CheckoutPage: React.FC = () => {
     return Math.round((subtotal * appliedCoupon.discountPercent) / 100);
   }, [appliedCoupon, subtotal]);
 
-  const total = Math.max(0, subtotal - discountAmount);
+  const codFee = paymentMethod === 'cod' ? COD_DELIVERY_CHARGE_INR : 0;
+  const total = Math.max(0, subtotal - discountAmount) + codFee;
 
   const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -197,13 +201,15 @@ export const CheckoutPage: React.FC = () => {
     setSubmitting(true);
     setPriceChangeNotice('');
 
-    // Server-Side Live Price Validation (Section 6.10): never rely blindly on frontend prices
+    // Server-Side Live Price & COD Fee Validation: never rely blindly on frontend totals
     let activeItems = resolvedCheckoutItems;
+    let verifiedCodFee = paymentMethod === 'cod' ? COD_DELIVERY_CHARGE_INR : 0;
     try {
       const valRes = await fetch('/api/checkout/validate-prices', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          paymentMethod,
           items: resolvedCheckoutItems.map((item) => ({
             productId: item.productId,
             sku: item.sku,
@@ -219,6 +225,7 @@ export const CheckoutPage: React.FC = () => {
         const valJson = (await valRes.json()) as {
           valid?: boolean;
           priceChanged?: boolean;
+          codFee?: number;
           items?: Array<{
             productId: string;
             variantId: string;
@@ -227,6 +234,10 @@ export const CheckoutPage: React.FC = () => {
             available: boolean;
           }>;
         };
+
+        if (typeof valJson.codFee === 'number') {
+          verifiedCodFee = valJson.codFee;
+        }
 
         if (valJson.valid === false) {
           setPriceChangeNotice(
@@ -275,7 +286,7 @@ export const CheckoutPage: React.FC = () => {
       (appliedCoupon.minOrderAmount <= 0 || finalSubtotal >= appliedCoupon.minOrderAmount)
         ? Math.round((finalSubtotal * appliedCoupon.discountPercent) / 100)
         : 0;
-    const finalTotal = Math.max(0, finalSubtotal - finalDiscount);
+    const finalTotal = Math.max(0, finalSubtotal - finalDiscount) + verifiedCodFee;
 
     const orderNumber = `DO-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
 
@@ -304,6 +315,8 @@ export const CheckoutPage: React.FC = () => {
       subtotal: finalSubtotal,
       discountAmount: finalDiscount,
       couponCode: appliedCoupon?.code,
+      paymentMethod,
+      codFee: verifiedCodFee,
       total: finalTotal,
       hasPendingPricing: finalPending,
       status: 'pending_whatsapp',
@@ -355,6 +368,8 @@ export const CheckoutPage: React.FC = () => {
       subtotal: finalSubtotal,
       discountAmount: finalDiscount,
       couponCode: appliedCoupon?.code,
+      paymentMethod,
+      codFee: verifiedCodFee,
       total: finalTotal,
       hasPendingPricing: finalPending,
       whatsappNumber: storefront.whatsappNumber || '+91 7006804849',
@@ -612,6 +627,76 @@ export const CheckoutPage: React.FC = () => {
               </div>
             </div>
 
+            {/* Payment Method Selection (Prepaid vs Cash on Delivery with ₹100 COD Delivery Charge) */}
+            <div className="pt-2 border-t border-[#263D2B]/15 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-serif text-lg text-[#263D2B]">Payment Method</h3>
+                <span className="text-xs text-[#263D2B]/75">Confirmed on WhatsApp</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Payment method">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={paymentMethod === 'prepaid'}
+                  onClick={() => setPaymentMethod('prepaid')}
+                  className={`p-3.5 rounded-xl border text-left transition-all ${
+                    paymentMethod === 'prepaid'
+                      ? 'bg-[#263D2B] text-[#F5E3D8] border-[#263D2B] shadow-xs'
+                      : 'bg-[#F5E3D8] text-[#263D2B] border-[#263D2B]/25 hover:border-[#A66A3F]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-sm">Online / Prepaid</span>
+                    <span
+                      className={`text-xs font-medium ${
+                        paymentMethod === 'prepaid' ? 'text-[#F5E3D8]/90' : 'text-[#A66A3F]'
+                      }`}
+                    >
+                      No COD Fee
+                    </span>
+                  </div>
+                  <p
+                    className={`mt-1 text-xs leading-relaxed ${
+                      paymentMethod === 'prepaid' ? 'text-[#F5E3D8]/80' : 'text-[#263D2B]/75'
+                    }`}
+                  >
+                    Pay via UPI or Bank Transfer once your order is confirmed on WhatsApp.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={paymentMethod === 'cod'}
+                  onClick={() => setPaymentMethod('cod')}
+                  className={`p-3.5 rounded-xl border text-left transition-all ${
+                    paymentMethod === 'cod'
+                      ? 'bg-[#263D2B] text-[#F5E3D8] border-[#263D2B] shadow-xs'
+                      : 'bg-[#F5E3D8] text-[#263D2B] border-[#263D2B]/25 hover:border-[#A66A3F]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-sm">Cash on Delivery</span>
+                    <span
+                      className={`text-xs font-semibold tabular-nums ${
+                        paymentMethod === 'cod' ? 'text-[#F5E3D8]' : 'text-[#A66A3F]'
+                      }`}
+                    >
+                      +{formatINR(COD_DELIVERY_CHARGE_INR)}
+                    </span>
+                  </div>
+                  <p
+                    className={`mt-1 text-xs leading-relaxed ${
+                      paymentMethod === 'cod' ? 'text-[#F5E3D8]/80' : 'text-[#263D2B]/75'
+                    }`}
+                  >
+                    Pay in cash upon delivery. Includes ₹100 COD delivery handling charge.
+                  </p>
+                </button>
+              </div>
+            </div>
+
             <div className="pt-2">
               <button
                 type="submit"
@@ -621,8 +706,8 @@ export const CheckoutPage: React.FC = () => {
                 <MessageCircle className="w-4 h-4" />
                 <span>{submitting ? 'Validating Live Prices & Preparing...' : 'Confirm & Prepare WhatsApp Order'}</span>
               </button>
-              <p className="mt-2 text-[11px] text-[#263D2B]/75 text-center">
-                Prices are validated against live approved store records before generating your WhatsApp order message.
+              <p className="mt-2 text-xs text-[#263D2B]/75 text-center">
+                Prices and delivery charges are verified against live store records before generating your WhatsApp order message.
               </p>
             </div>
           </form>
@@ -710,10 +795,18 @@ export const CheckoutPage: React.FC = () => {
                   <span className="tabular-nums">-{formatINR(discountAmount)}</span>
                 </div>
               )}
+              <div className="flex justify-between text-[#F5E3D8]/85">
+                <span>
+                  {paymentMethod === 'cod' ? 'COD Delivery Charge' : 'Payment Mode'}
+                </span>
+                <span className="tabular-nums font-medium text-[#F5E3D8]">
+                  {paymentMethod === 'cod' ? `+${formatINR(codFee)}` : 'Prepaid (₹0 COD Fee)'}
+                </span>
+              </div>
               <div className="flex justify-between text-base font-semibold text-[#F5E3D8] pt-2 border-t border-[#F5E3D8]/15">
-                <span>Total</span>
+                <span>Total Payable</span>
                 <span className="tabular-nums">
-                  {total > 0 ? formatINR(total) : 'Confirmed on WhatsApp'}
+                  {subtotal > 0 ? formatINR(total) : paymentMethod === 'cod' ? `${formatINR(codFee)} + Product Price` : 'Confirmed on WhatsApp'}
                 </span>
               </div>
             </div>

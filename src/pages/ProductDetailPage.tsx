@@ -6,17 +6,22 @@ import {
   Heart,
   Maximize2,
   Minus,
+  Play,
   Plus,
   ShoppingBag,
   X,
   Zap,
 } from 'lucide-react';
 import { getPrimaryProductImage, useStore } from '../context/StoreContext';
+import { VERIFIED_PRODUCT_VIDEOS } from '../data/masterCatalogue';
 import { formatINR, isSafeMediaUrl } from '../lib/validation';
+import { resolveAdaptiveVideoUrl, useLightweightVideo } from '../lib/videoDelivery';
 import { PRODUCT_IMAGE_SLOTS, ProductVariant } from '../types';
 import { MediaSlotVisual } from '../components/MediaSlotVisual';
 import { CustomerReviewsSection } from '../components/CustomerReviewsSection';
 import { ProductCard } from '../components/ProductCard';
+
+const GALLERY_VIDEO_MAX_SECONDS = 6;
 
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -48,7 +53,10 @@ export const ProductDetailPage: React.FC = () => {
   const [quantity, setQuantity] = useState(1);
   const [activeSlotIndex, setActiveSlotIndex] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
+  const [videoTransitioning, setVideoTransitioning] = useState(false);
   const touchStartX = useRef<number | null>(null);
+  const galleryVideoRef = useRef<HTMLVideoElement | null>(null);
+  const lightweightVideo = useLightweightVideo();
 
   useEffect(() => {
     setSelectedVariantId(variants[0]?.id || '');
@@ -108,17 +116,47 @@ export const ProductDetailPage: React.FC = () => {
     };
   }, [product, effectiveUnitPrice]);
 
-  const gallerySlots = useMemo(() => {
+  interface GalleryItem {
+    key: string;
+    kind: 'image' | 'video';
+    label: string;
+    hint: string;
+    url: string;
+    posterUrl: string;
+  }
+
+  const gallerySlots: GalleryItem[] = useMemo(() => {
     if (!product) return [];
     const filled = PRODUCT_IMAGE_SLOTS.filter((slot) => isSafeMediaUrl(product.images?.[slot.key]));
     const source = filled.length > 0 ? filled : PRODUCT_IMAGE_SLOTS;
-    return source.map((slot) => ({
+    const photoItems: GalleryItem[] = source.map((slot) => ({
       key: slot.key,
+      kind: 'image',
       label: slot.label,
       hint: slot.hint,
       url: product.images?.[slot.key] || '',
+      posterUrl: '',
     }));
-  }, [product]);
+
+    // Place product video immediately after the 5th photo (or last photo) inside the existing gallery
+    if (isSafeMediaUrl(product.videoUrl)) {
+      const verifiedMeta = VERIFIED_PRODUCT_VIDEOS[product.sku.toUpperCase()];
+      const adaptiveVideoUrl = resolveAdaptiveVideoUrl(
+        product.videoUrl,
+        verifiedMeta?.mobileUrl
+      );
+      photoItems.push({
+        key: 'VID-06',
+        kind: 'video',
+        label: 'Video',
+        hint: product.name,
+        url: adaptiveVideoUrl,
+        posterUrl: verifiedMeta?.posterUrl || getPrimaryProductImage(product) || '',
+      });
+    }
+
+    return photoItems;
+  }, [product, lightweightVideo]);
 
   const relatedProducts = useMemo(() => {
     if (!product) return [];
@@ -152,9 +190,34 @@ export const ProductDetailPage: React.FC = () => {
   }
 
   const activeSlot = gallerySlots[activeSlotIndex] || gallerySlots[0];
-  const hasActiveImage = isSafeMediaUrl(activeSlot?.url);
+  const isActiveVideo = activeSlot?.kind === 'video';
+  const hasActiveImage = !isActiveVideo && isSafeMediaUrl(activeSlot?.url);
   const outOfStock = product.availability === 'out_of_stock' || !selectedVariant.available;
   const wishlisted = isWishlisted(product.id);
+
+  // Smooth 6-second transition when viewing the gallery video slot
+  const handleGalleryVideoComplete = () => {
+    if (videoTransitioning) return;
+    setVideoTransitioning(true);
+    window.setTimeout(() => {
+      if (galleryVideoRef.current) {
+        galleryVideoRef.current.pause();
+        try {
+          galleryVideoRef.current.currentTime = 0;
+        } catch {
+          // Ignore seek errors
+        }
+      }
+      setActiveSlotIndex(0);
+      setVideoTransitioning(false);
+    }, 450);
+  };
+
+  const handleGalleryVideoTimeUpdate = (e: React.SyntheticEvent<HTMLVideoElement>) => {
+    if (e.currentTarget.currentTime >= GALLERY_VIDEO_MAX_SECONDS) {
+      handleGalleryVideoComplete();
+    }
+  };
 
   const handleBuyNow = () => {
     setBuyNowItem({
@@ -213,22 +276,53 @@ export const ProductDetailPage: React.FC = () => {
       {/* Main PDP Contiguous Split */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-7 sm:py-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          {/* Left: 5-Slot Product Gallery */}
+          {/* Left: Product Gallery (Photos 1–5 + Video immediately after 5th photo) */}
           <div className="lg:col-span-6 lg:sticky lg:top-20 space-y-3">
             <div
-              className="relative aspect-[4/3] rounded-xl overflow-hidden border border-[#263D2B]/20 bg-[#ECD4C5]"
+              className="relative aspect-[4/3] rounded-xl overflow-hidden border border-[#263D2B]/20 bg-[#263D2B]"
               onTouchStart={handleSwipeStart}
               onTouchEnd={handleSwipeEnd}
             >
-              <MediaSlotVisual
-                src={activeSlot?.url}
-                alt={`${product.name} — ${activeSlot?.label}`}
-                title={product.name}
-                subtitle={activeSlot?.hint}
-                slotTag={`${product.sku} · ${activeSlot?.label}`}
-                variant="product"
-                className="w-full h-full"
-              />
+              {isActiveVideo && isSafeMediaUrl(activeSlot?.url) ? (
+                <div className="relative w-full h-full bg-[#263D2B]">
+                  {isSafeMediaUrl(activeSlot.posterUrl) && (
+                    <img
+                      src={activeSlot.posterUrl}
+                      alt=""
+                      aria-hidden="true"
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
+                  )}
+                  <video
+                    ref={galleryVideoRef}
+                    key={`${product.sku}-${activeSlot.url}`}
+                    src={activeSlot.url}
+                    poster={isSafeMediaUrl(activeSlot.posterUrl) ? activeSlot.posterUrl : undefined}
+                    autoPlay
+                    muted
+                    controls
+                    playsInline
+                    preload="auto"
+                    onTimeUpdate={handleGalleryVideoTimeUpdate}
+                    onEnded={handleGalleryVideoComplete}
+                    className={`relative z-10 w-full h-full object-cover transition-opacity duration-500 ease-in-out ${
+                      videoTransitioning ? 'opacity-0' : 'opacity-100'
+                    }`}
+                  />
+                </div>
+              ) : (
+                <div className="w-full h-full bg-[#ECD4C5] transition-opacity duration-500">
+                  <MediaSlotVisual
+                    src={activeSlot?.url}
+                    alt={`${product.name} — ${activeSlot?.label}`}
+                    title={product.name}
+                    subtitle={activeSlot?.hint}
+                    slotTag={`${product.sku} · ${activeSlot?.label}`}
+                    variant="product"
+                    className="w-full h-full"
+                  />
+                </div>
+              )}
 
               {gallerySlots.length > 1 && (
                 <>
@@ -237,16 +331,16 @@ export const ProductDetailPage: React.FC = () => {
                     onClick={() =>
                       setActiveSlotIndex((prev) => (prev - 1 + gallerySlots.length) % gallerySlots.length)
                     }
-                    aria-label="Previous image"
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#A66A3F] hover:bg-[#8C5630] text-[#F5E3D8] flex items-center justify-center shadow-xs"
+                    aria-label="Previous gallery item"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-[#A66A3F] hover:bg-[#8C5630] text-[#F5E3D8] flex items-center justify-center shadow-xs"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveSlotIndex((prev) => (prev + 1) % gallerySlots.length)}
-                    aria-label="Next image"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#A66A3F] hover:bg-[#8C5630] text-[#F5E3D8] flex items-center justify-center shadow-xs"
+                    aria-label="Next gallery item"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-[#A66A3F] hover:bg-[#8C5630] text-[#F5E3D8] flex items-center justify-center shadow-xs"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -258,7 +352,7 @@ export const ProductDetailPage: React.FC = () => {
                   type="button"
                   onClick={() => setZoomOpen(true)}
                   aria-label="Open full-size image view"
-                  className="absolute bottom-3 right-3 px-2.5 py-1.5 rounded-lg bg-[#263D2B] text-[#F5E3D8] text-xs inline-flex items-center gap-1.5 hover:bg-[#1D3021]"
+                  className="absolute bottom-3 right-3 z-20 px-2.5 py-1.5 rounded-lg bg-[#263D2B] text-[#F5E3D8] text-xs inline-flex items-center gap-1.5 hover:bg-[#1D3021]"
                 >
                   <Maximize2 className="w-3.5 h-3.5" />
                   <span>Zoom</span>
@@ -266,51 +360,56 @@ export const ProductDetailPage: React.FC = () => {
               )}
             </div>
 
-            {/* Thumbnail Strip */}
-            <div className="grid grid-cols-5 gap-2">
-              {gallerySlots.map((slot, idx) => (
-                <button
-                  key={slot.key}
-                  type="button"
-                  onClick={() => setActiveSlotIndex(idx)}
-                  aria-label={`View ${slot.label}`}
-                  className={`aspect-square rounded-lg overflow-hidden border transition-all ${
-                    idx === activeSlotIndex
-                      ? 'border-[#A66A3F] ring-2 ring-[#A66A3F]'
-                      : 'border-[#263D2B]/20 opacity-80 hover:opacity-100'
-                  }`}
-                >
-                  {isSafeMediaUrl(slot.url) ? (
-                    <img
-                      src={slot.url}
-                      alt={`${product.name} ${slot.label}`}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-[#ECD4C5] flex flex-col items-center justify-center p-1 text-center">
-                      <span className="font-mono text-[9px] text-[#263D2B] leading-tight">
-                        {slot.key.replace('IMG-', '')}
+            {/* Thumbnail Strip: Video placed immediately after the 5th photo inside the existing gallery */}
+            <div
+              className={`grid gap-2 ${
+                gallerySlots.length >= 6 ? 'grid-cols-6' : 'grid-cols-5'
+              }`}
+            >
+              {gallerySlots.map((slot, idx) => {
+                const isVideoThumb = slot.kind === 'video';
+                const thumbSrc = isVideoThumb ? slot.posterUrl : slot.url;
+                return (
+                  <button
+                    key={slot.key}
+                    type="button"
+                    onClick={() => {
+                      setVideoTransitioning(false);
+                      setActiveSlotIndex(idx);
+                    }}
+                    aria-label={isVideoThumb ? `Play ${product.name} video` : `View ${slot.label}`}
+                    className={`relative aspect-square rounded-lg overflow-hidden border transition-all ${
+                      idx === activeSlotIndex
+                        ? 'border-[#A66A3F] ring-2 ring-[#A66A3F]'
+                        : 'border-[#263D2B]/20 opacity-85 hover:opacity-100'
+                    }`}
+                  >
+                    {isSafeMediaUrl(thumbSrc) ? (
+                      <img
+                        src={thumbSrc}
+                        alt={isVideoThumb ? `${product.name} video thumbnail` : `${product.name} ${slot.label}`}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-[#ECD4C5] flex flex-col items-center justify-center p-1 text-center">
+                        <span className="font-mono text-[9px] text-[#263D2B] leading-tight">
+                          {slot.key.replace('IMG-', '')}
+                        </span>
+                      </div>
+                    )}
+                    {isVideoThumb && (
+                      <span className="absolute inset-0 bg-[#263D2B]/35 flex items-center justify-center">
+                        <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#A66A3F]/95 text-[#F5E3D8] flex items-center justify-center shadow-sm">
+                          <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                        </span>
                       </span>
-                    </div>
-                  )}
-                </button>
-              ))}
+                    )}
+                  </button>
+                );
+              })}
             </div>
-
-            {isSafeMediaUrl(product.videoUrl) && (
-              <div className="pt-2">
-                <p className="text-xs font-semibold text-[#263D2B] mb-2">Product Video</p>
-                <video
-                  src={product.videoUrl}
-                  controls
-                  muted
-                  playsInline
-                  preload="metadata"
-                  className="w-full aspect-video rounded-xl border border-[#263D2B]/20 bg-[#263D2B]"
-                />
-              </div>
-            )}
           </div>
 
           {/* Right: Purchase Module — Forest Green (#263D2B) Structured Product Panel */}

@@ -138,8 +138,8 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'orderNumber', 'userId', 'customerName', 'mobile', 'address', 'city', 'state', 'pinCode',
-          'items', 'subtotal', 'discountAmount', 'couponCode', 'total', 'hasPendingPricing',
-          'status', 'channel', 'createdAt', 'updatedAt'
+          'items', 'subtotal', 'discountAmount', 'couponCode', 'paymentMethod', 'codFee',
+          'total', 'hasPendingPricing', 'status', 'channel', 'createdAt', 'updatedAt'
         ]) &&
         data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 40 &&
         isOptionalString(data, 'userId', 128) &&
@@ -153,6 +153,12 @@ service cloud.firestore {
         data.subtotal is number && data.subtotal >= 0 &&
         isOptionalNumber(data, 'discountAmount') &&
         isOptionalString(data, 'couponCode', 50) &&
+        (!( 'paymentMethod' in data) || data.paymentMethod in ['prepaid', 'cod']) &&
+        (!( 'codFee' in data) || (data.codFee is number && (data.codFee == 0 || data.codFee == 100))) &&
+        (!( 'paymentMethod' in data) || (
+          (data.paymentMethod == 'prepaid' && (!('codFee' in data) || data.codFee == 0)) ||
+          (data.paymentMethod == 'cod' && ('codFee' in data) && data.codFee == 100 && data.total >= 100)
+        )) &&
         data.total is number && data.total >= 0 &&
         (!( 'hasPendingPricing' in data) || data.hasPendingPricing is bool) &&
         data.status in ['pending_whatsapp', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'] &&

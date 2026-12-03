@@ -3,41 +3,67 @@ import { Link } from 'react-router-dom';
 import { Facebook, Instagram, Mail, Phone, Youtube } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { isSafeMediaUrl } from '../lib/validation';
+import { resolveAdaptiveVideoUrl, useInViewOnce, useLightweightVideo } from '../lib/videoDelivery';
+import { BrandLogo } from './BrandLogo';
 import { MediaSlotVisual } from './MediaSlotVisual';
 
 export const Footer: React.FC = () => {
-  const { storefront, media } = useStore();
-  const hasLogo = isSafeMediaUrl(storefront.logoUrl);
+  const { storefront, media, isAdmin } = useStore();
+  const { ref: mediaStripRef, inView: mediaStripInView } = useInViewOnce('240px');
+  const lightweightVideo = useLightweightVideo();
 
   return (
     <footer className="w-full bg-[#263D2B] text-[#F5E3D8] border-t border-[#A66A3F]/30 pb-mobile-nav">
-      {/* Footer Media Carousel / Horizontal Strip: 1 Kashmir image, 2 product images, 1 video */}
-      <div className="border-b border-[#F5E3D8]/10">
+      {/* Footer Media Carousel / Horizontal Strip: 1 Kashmir image, 2 product images, 1 lazy-loaded video */}
+      <div ref={mediaStripRef} className="border-b border-[#F5E3D8]/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7">
           <div className="flex items-center justify-between mb-4">
             <p className="font-serif text-base sm:text-lg text-[#F5E3D8]">
               Inside DIVINE ORGANICS
             </p>
-            <span className="text-[11px] text-[#F5E3D8]/75">Kashmir Heritage · Product Gallery</span>
+            <span className="text-xs text-[#F5E3D8]/75">Kashmir Heritage · Product Gallery</span>
           </div>
           <div className="flex md:grid md:grid-cols-4 gap-3.5 overflow-x-auto no-scrollbar snap-x snap-mandatory">
             {media.footerMedia.slice(0, 4).map((item) => {
               const hasReal = isSafeMediaUrl(item.url);
+              const adaptiveSrc =
+                item.slotType === 'video' && hasReal
+                  ? resolveAdaptiveVideoUrl(item.url)
+                  : item.url;
               return (
                 <div
                   key={item.id}
                   className="snap-start shrink-0 w-[68vw] sm:w-[240px] md:w-auto aspect-[4/3] rounded-lg overflow-hidden border border-[#F5E3D8]/15 bg-[#1D3021]"
                 >
                   {item.slotType === 'video' && hasReal ? (
-                    <video
-                      src={item.url}
-                      poster={isSafeMediaUrl(item.posterUrl) ? item.posterUrl : undefined}
-                      muted
-                      playsInline
-                      controls
-                      preload="metadata"
-                      className="w-full h-full object-cover"
-                    />
+                    mediaStripInView ? (
+                      <video
+                        key={`${item.id}-${lightweightVideo ? 'mob' : 'hd'}`}
+                        src={adaptiveSrc}
+                        poster={isSafeMediaUrl(item.posterUrl) ? item.posterUrl : undefined}
+                        muted
+                        playsInline
+                        controls
+                        preload="none"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : isSafeMediaUrl(item.posterUrl) ? (
+                      <img
+                        src={item.posterUrl}
+                        alt={item.label}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <MediaSlotVisual
+                        alt={item.label}
+                        title={item.label}
+                        slotTag={item.id}
+                        variant="hero"
+                        className="w-full h-full"
+                      />
+                    )
                   ) : hasReal ? (
                     <img
                       src={item.url}
@@ -66,21 +92,11 @@ export const Footer: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         {/* Brand Column */}
         <div className="space-y-3.5">
-          <Link to="/" className="inline-flex items-center gap-3 py-1">
-            {hasLogo ? (
-              <img
-                src={storefront.logoUrl}
-                alt="DIVINE ORGANICS"
-                decoding="sync"
-                referrerPolicy="no-referrer"
-                className="h-[56px] sm:h-[64px] w-auto max-w-[220px] object-contain shrink-0 [image-rendering:-webkit-optimize-contrast] contrast-[1.04] saturate-[1.03]"
-              />
-            ) : (
-              <span className="font-serif text-base sm:text-lg font-semibold tracking-[0.06em] text-[#F5E3D8]">
-                {storefront.brandName || 'DIVINE ORGANICS'}
-              </span>
-            )}
-          </Link>
+          <BrandLogo
+            logoUrl={storefront.logoUrl}
+            brandName={storefront.brandName || 'DIVINE ORGANICS'}
+            variant="footer"
+          />
           <p className="text-xs sm:text-sm text-[#F5E3D8]/80 leading-relaxed max-w-xs">
             {storefront.footerDescription}
           </p>
@@ -145,7 +161,16 @@ export const Footer: React.FC = () => {
             <li><Link to="/policies/privacy-policy" className="hover:text-[#F5E3D8] transition-colors">Privacy Policy</Link></li>
             <li><Link to="/policies/returns-refunds" className="hover:text-[#F5E3D8] transition-colors">Returns &amp; Refund Policy</Link></li>
             <li><Link to="/terms-and-conditions" className="hover:text-[#F5E3D8] transition-colors">Terms &amp; Conditions</Link></li>
-            <li><Link to="/admin" className="text-[#F5E3D8] underline decoration-[#A66A3F] underline-offset-4 hover:opacity-90 transition-opacity">Admin Dashboard</Link></li>
+            {isAdmin && (
+              <li>
+                <Link
+                  to="/admin"
+                  className="text-[#F5E3D8] underline decoration-[#A66A3F] underline-offset-4 hover:opacity-90 transition-opacity"
+                >
+                  Admin Dashboard
+                </Link>
+              </li>
+            )}
           </ul>
         </div>
 
@@ -174,8 +199,9 @@ export const Footer: React.FC = () => {
         </div>
       </div>
 
+      {/* Bottom Legal Bar with responsive clearance so hosted badges never overlap footer text */}
       <div className="border-t border-[#F5E3D8]/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#F5E3D8]/70">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-10 sm:pb-12 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#F5E3D8]/70">
           <p>© {new Date().getFullYear()} DIVINE ORGANICS. All rights reserved.</p>
           <p>Pan India Delivery · WhatsApp Order Assistance</p>
         </div>

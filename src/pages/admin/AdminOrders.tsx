@@ -154,6 +154,11 @@ export const AdminOrders: React.FC = () => {
                 <div className="pt-2 border-t border-[#F5E3D8]/15 flex flex-wrap items-center justify-between gap-2 text-xs text-[#F5E3D8]/75">
                   <span>
                     Channel: {order.channel === 'whatsapp_buy_now' ? 'Buy Now' : 'Cart Checkout'}
+                    {' · '}
+                    Payment:{' '}
+                    {order.paymentMethod === 'cod'
+                      ? `COD (+${formatINR(order.codFee ?? 100)} fee)`
+                      : 'Prepaid'}
                     {order.couponCode ? ` · Coupon: ${order.couponCode}` : ''}
                   </span>
                   <span className="text-sm font-semibold text-[#F5E3D8] tabular-nums">

@@ -20,7 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
-import { isSafeMediaUrl } from '../../lib/validation';
+import { BrandLogo } from '../../components/BrandLogo';
 
 const ADMIN_NAV = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -39,7 +39,6 @@ const ADMIN_NAV = [
 
 export const AdminLayout: React.FC = () => {
   const { user, authReady, isAdmin, storefront, signInWithGoogle, logout, refreshData } = useStore();
-  const hasLogo = isSafeMediaUrl(storefront.logoUrl);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [authError, setAuthError] = useState('');
   const [signingIn, setSigningIn] = useState(false);
@@ -82,15 +81,13 @@ export const AdminLayout: React.FC = () => {
       <div className="min-h-screen bg-[#F5E3D8] flex items-center justify-center p-5">
         <div className="w-full max-w-md bg-[#263D2B] text-[#F5E3D8] rounded-2xl p-7 sm:p-9 space-y-6">
           <div>
-            {hasLogo && (
-              <img
-                src={storefront.logoUrl}
-                alt="DIVINE ORGANICS"
-                decoding="sync"
-                referrerPolicy="no-referrer"
-                className="h-14 w-auto max-w-[205px] object-contain mb-3.5 [image-rendering:-webkit-optimize-contrast] contrast-[1.04] saturate-[1.03]"
+            <div className="mb-3.5">
+              <BrandLogo
+                logoUrl={storefront.logoUrl}
+                brandName={storefront.brandName || 'DIVINE ORGANICS'}
+                variant="admin"
               />
-            )}
+            </div>
             <p className="font-mono text-[11px] tracking-[0.12em] text-[#A66A3F]">
               PROTECTED ADMIN PORTAL
             </p>
@@ -173,21 +170,14 @@ export const AdminLayout: React.FC = () => {
 
   const navContent = (
     <div className="flex flex-col h-full">
-      <div className="px-4 h-[68px] bg-[#A66A3F] text-[#F5E3D8] flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          {hasLogo ? (
-            <img
-              src={storefront.logoUrl}
-              alt="DIVINE ORGANICS"
-              decoding="sync"
-              referrerPolicy="no-referrer"
-              className="h-[42px] w-auto max-w-[146px] object-contain shrink-0 [image-rendering:-webkit-optimize-contrast] contrast-[1.04] saturate-[1.03] drop-shadow-[0_1px_1.5px_rgba(29,48,33,0.45)]"
-            />
-          ) : (
-            <p className="font-serif text-base font-semibold tracking-[0.06em] text-[#F5E3D8]">
-              DIVINE ORGANICS
-            </p>
-          )}
+      <div className="px-4 min-h-[74px] py-2 bg-[#A66A3F] text-[#F5E3D8] flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <BrandLogo
+            logoUrl={storefront.logoUrl}
+            brandName={storefront.brandName || 'DIVINE ORGANICS'}
+            variant="admin-sidebar"
+            onNavigate={() => setSidebarOpen(false)}
+          />
           <span className="text-[10px] font-mono uppercase tracking-wider text-[#F5E3D8]/90 shrink-0">
             Admin
           </span>

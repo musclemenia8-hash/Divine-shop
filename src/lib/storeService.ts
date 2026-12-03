@@ -119,14 +119,29 @@ export async function fetchSiteSettings(): Promise<{
     safeGet<PoliciesSettings>('policies', DEFAULT_POLICIES_SETTINGS),
   ]);
 
+  const isLegacyVideoUrl = (url?: string) =>
+    Boolean(
+      url &&
+        (url.includes('VN20261130_') ||
+          url.includes('VN20261202_214446_04264fd3') ||
+          url.includes('VN20261202_220802_063730a8') ||
+          url.includes('gemini_generated_video_67b656c9') ||
+          url.includes('gemini_generated_video_e4c493c8'))
+    );
+
   // Ensure strict 4 videos + 4 images hero sequence even if an older Firestore document had 5 slots
   const normalizedHeroVideos = DEFAULT_MEDIA_SETTINGS.heroVideos.map((defSlot, idx) => {
     const existing = rawMedia.heroVideos?.[idx];
+    const hasCustomUrl = Boolean(existing?.url?.trim()) && !isLegacyVideoUrl(existing?.url);
     return {
       ...defSlot,
       ...(existing || {}),
       slotIndex: idx,
-      url: existing?.url?.trim() ? existing.url : defSlot.url,
+      productLabel: hasCustomUrl && existing?.productLabel?.trim() ? existing.productLabel : defSlot.productLabel,
+      title: hasCustomUrl && existing?.title?.trim() ? existing.title : defSlot.title,
+      url: hasCustomUrl ? existing!.url : defSlot.url,
+      posterUrl:
+        hasCustomUrl && existing?.posterUrl?.trim() ? existing.posterUrl : defSlot.posterUrl,
     };
   });
 
@@ -164,11 +179,16 @@ export async function fetchSiteSettings(): Promise<{
 
   const normalizedFooterMedia = DEFAULT_MEDIA_SETTINGS.footerMedia.map((defSlot, idx) => {
     const existing = rawMedia.footerMedia?.[idx];
-    const hasCustomUrl = Boolean(existing?.url?.trim()) && !isLegacyHeritageUrl(existing?.url);
+    const hasCustomUrl =
+      Boolean(existing?.url?.trim()) &&
+      !isLegacyHeritageUrl(existing?.url) &&
+      !isLegacyVideoUrl(existing?.url);
     return {
       ...defSlot,
       ...(existing || {}),
       url: hasCustomUrl ? existing!.url : defSlot.url,
+      posterUrl:
+        hasCustomUrl && existing?.posterUrl?.trim() ? existing.posterUrl : defSlot.posterUrl,
       label: hasCustomUrl && existing?.label?.trim() ? existing.label : defSlot.label,
     };
   });
@@ -642,6 +662,9 @@ export async function createOrderRecord(
   const id = `ord-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const path = `orders/${id}`;
   try {
+    const normalizedPaymentMethod = order.paymentMethod === 'cod' ? 'cod' : 'prepaid';
+    const normalizedCodFee = normalizedPaymentMethod === 'cod' ? 100 : 0;
+
     const payload: Record<string, unknown> = {
       orderNumber: order.orderNumber.slice(0, 40),
       customerName: order.customerName.trim().slice(0, 120),
@@ -653,7 +676,9 @@ export async function createOrderRecord(
       items: order.items.slice(0, 50),
       subtotal: Math.max(0, Number(order.subtotal) || 0),
       discountAmount: Math.max(0, Number(order.discountAmount) || 0),
-      total: Math.max(0, Number(order.total) || 0),
+      paymentMethod: normalizedPaymentMethod,
+      codFee: normalizedCodFee,
+      total: Math.max(normalizedCodFee, Number(order.total) || 0),
       hasPendingPricing: Boolean(order.hasPendingPricing),
       status: 'pending_whatsapp',
       channel: order.channel,

@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Heart, Menu, Search, ShoppingBag, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { isSafeMediaUrl } from '../lib/validation';
+import { BrandLogo } from './BrandLogo';
 
 const DRAWER_LINKS = [
   { label: 'Home', to: '/' },
@@ -18,12 +18,12 @@ const DRAWER_LINKS = [
   { label: 'Returns & Refunds', to: '/policies/returns-refunds' },
   { label: 'Terms & Conditions', to: '/terms-and-conditions' },
   { label: 'Spin & Win', to: '/spin-and-win' },
-  { label: 'Admin Login', to: '/admin' },
 ];
 
 export const Navbar: React.FC = () => {
   const {
     storefront,
+    isAdmin,
     cartCount,
     wishlistIds,
     menuOpen,
@@ -46,15 +46,13 @@ export const Navbar: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [menuOpen, setMenuOpen]);
 
-  const hasLogo = isSafeMediaUrl(storefront.logoUrl);
-
   return (
     <>
       {/* Mandatory Nut Brown (#A66A3F) Navigation Bar with crisp Cream (#F5E3D8) icons and typography */}
       <header className="sticky top-0 z-40 w-full bg-[#A66A3F] text-[#F5E3D8] border-b border-[#263D2B]/20 shadow-xs">
-        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 h-[62px] sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
-          {/* Left group: 1. Hamburger menu icon -> 2. Brand logo -> 3. Compact brand name */}
-          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 min-h-[68px] sm:min-h-[78px] py-1.5 flex items-center justify-between gap-2 sm:gap-4">
+          {/* Left group: 1. Hamburger menu icon -> 2. Brand logo & tagline (clickable to homepage) -> 3. Brand name */}
+          <div className="flex items-center gap-2 sm:gap-3.5 min-w-0">
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
@@ -64,23 +62,12 @@ export const Navbar: React.FC = () => {
               <Menu className="w-5 h-5" strokeWidth={1.8} />
             </button>
 
-            <Link
-              to="/"
-              className="flex items-center gap-3 py-1 min-w-0 group focus-visible:outline-2 focus-visible:outline-[#F5E3D8] rounded"
-            >
-              {hasLogo && (
-                <img
-                  src={storefront.logoUrl}
-                  alt="DIVINE ORGANICS Logo"
-                  decoding="sync"
-                  referrerPolicy="no-referrer"
-                  className="h-[42px] sm:h-[50px] md:h-[52px] w-auto max-w-[164px] sm:max-w-[192px] object-contain shrink-0 [image-rendering:-webkit-optimize-contrast] contrast-[1.04] saturate-[1.03] drop-shadow-[0_1px_1.5px_rgba(29,48,33,0.45)]"
-                />
-              )}
-              <span className="font-serif text-sm sm:text-base font-semibold tracking-[0.06em] text-[#F5E3D8] whitespace-nowrap truncate hidden sm:inline">
-                {storefront.brandName || 'DIVINE ORGANICS'}
-              </span>
-            </Link>
+            <BrandLogo
+              logoUrl={storefront.logoUrl}
+              brandName={storefront.brandName || 'DIVINE ORGANICS'}
+              variant="navbar"
+              showBrandWord
+            />
           </div>
 
           {/* Right group: 4. Wishlist/heart -> 5. Search -> 6. Shopping bag/cart */}
@@ -137,26 +124,18 @@ export const Navbar: React.FC = () => {
             onClick={() => setMenuOpen(false)}
           />
           <aside className="relative z-10 w-[84vw] max-w-xs sm:max-w-sm h-full bg-[#F5E3D8] border-r border-[#263D2B]/20 flex flex-col shadow-xl">
-            <div className="px-5 h-[68px] bg-[#A66A3F] text-[#F5E3D8] flex items-center justify-between">
-              <div className="flex items-center gap-3 min-w-0">
-                {hasLogo && (
-                  <img
-                    src={storefront.logoUrl}
-                    alt="DIVINE ORGANICS"
-                    decoding="sync"
-                    referrerPolicy="no-referrer"
-                    className="h-[42px] w-auto max-w-[152px] object-contain shrink-0 [image-rendering:-webkit-optimize-contrast] contrast-[1.04] saturate-[1.03] drop-shadow-[0_1px_1.5px_rgba(29,48,33,0.45)]"
-                  />
-                )}
-                <span className="font-serif text-sm font-semibold tracking-[0.06em] text-[#F5E3D8] truncate">
-                  {storefront.brandName || 'DIVINE ORGANICS'}
-                </span>
-              </div>
+            <div className="px-4 min-h-[74px] py-2 bg-[#A66A3F] text-[#F5E3D8] flex items-center justify-between gap-2">
+              <BrandLogo
+                logoUrl={storefront.logoUrl}
+                brandName={storefront.brandName || 'DIVINE ORGANICS'}
+                variant="drawer"
+                onNavigate={() => setMenuOpen(false)}
+              />
               <button
                 type="button"
                 onClick={() => setMenuOpen(false)}
                 aria-label="Close navigation menu"
-                className="w-9 h-9 flex items-center justify-center rounded-lg text-[#F5E3D8] hover:bg-[#8C5630]"
+                className="w-9 h-9 flex items-center justify-center rounded-lg text-[#F5E3D8] hover:bg-[#8C5630] shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -164,7 +143,6 @@ export const Navbar: React.FC = () => {
 
             <nav className="flex-1 overflow-y-auto px-4 py-5 space-y-0.5">
               {DRAWER_LINKS.map((item) => {
-                const isAdminLink = item.to === '/admin';
                 const isSpin = item.to === '/spin-and-win';
                 const isMyOrders = item.to === '/my-orders';
                 return (
@@ -173,23 +151,31 @@ export const Navbar: React.FC = () => {
                     to={item.to}
                     onClick={() => setMenuOpen(false)}
                     className={`flex items-center justify-between px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                      isAdminLink
-                        ? 'mt-4 border-t border-[#263D2B]/15 pt-4 text-[#A66A3F] font-semibold hover:bg-[#ECD4C5]'
-                        : isSpin || isMyOrders
-                          ? 'text-[#263D2B] font-semibold hover:bg-[#ECD4C5]'
-                          : 'text-[#263D2B] hover:bg-[#ECD4C5]'
+                      isSpin || isMyOrders
+                        ? 'text-[#263D2B] font-semibold hover:bg-[#ECD4C5]'
+                        : 'text-[#263D2B] hover:bg-[#ECD4C5]'
                     }`}
                   >
                     <span>{item.label}</span>
                     {isSpin && (
-                      <span className="text-[11px] text-[#A66A3F] font-medium">Courtesy Wheel</span>
+                      <span className="text-xs text-[#A66A3F] font-medium">Courtesy Wheel</span>
                     )}
                     {isMyOrders && (
-                      <span className="text-[11px] text-[#A66A3F] font-medium">History</span>
+                      <span className="text-xs text-[#A66A3F] font-medium">History</span>
                     )}
                   </Link>
                 );
               })}
+
+              {isAdmin && (
+                <Link
+                  to="/admin"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center justify-between px-3 py-2.5 mt-4 border-t border-[#263D2B]/15 pt-4 rounded-lg text-sm text-[#A66A3F] font-semibold hover:bg-[#ECD4C5] transition-colors"
+                >
+                  <span>Admin Dashboard</span>
+                </Link>
+              )}
             </nav>
 
             <div className="px-5 py-4 border-t border-[#263D2B]/15 bg-[#263D2B] text-xs text-[#F5E3D8]/85 space-y-1">

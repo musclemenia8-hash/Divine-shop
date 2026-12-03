@@ -150,6 +150,12 @@ export const MyOrdersPage: React.FC = () => {
               Deliver to: <span className="text-[#F5E3D8] font-medium">{order.customerName}</span>,{' '}
               {order.city}, {order.state} – {order.pinCode}
             </p>
+            <p className="text-xs text-[#F5E3D8]/75">
+              Payment:{' '}
+              {order.paymentMethod === 'cod'
+                ? `Cash on Delivery (incl. ${formatInr(order.codFee ?? 100)} COD fee)`
+                : 'Online / Prepaid'}
+            </p>
             <p className="text-sm font-semibold text-[#F5E3D8] tabular-nums">
               Total: {order.total > 0 ? formatInr(order.total) : 'Confirmed on WhatsApp'}
               {order.discountAmount && order.discountAmount > 0

@@ -50,7 +50,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         : 'Available';
 
   return (
-    <article className="group flex flex-col rounded-xl overflow-hidden border border-[#263D2B]/20 bg-[#263D2B] transition-transform duration-200 hover:-translate-y-0.5 shadow-xs">
+    <article className="group h-full flex flex-col rounded-xl overflow-hidden border border-[#263D2B]/20 bg-[#263D2B] transition-transform duration-200 hover:-translate-y-0.5 shadow-xs">
       {/* Product Image Area — Natural undistorted image presentation */}
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#ECD4C5]">
         <Link to={`/products/${product.slug}`} className="block w-full h-full">
@@ -82,7 +82,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
         {/* Quiet Best Seller label */}
         {(showBestSellerLabel || product.isBestSeller) && (
-          <div className="absolute top-2.5 left-2.5 bg-[#263D2B] text-[#F5E3D8] text-[10px] font-medium tracking-[0.06em] px-2.5 py-0.5 rounded">
+          <div className="absolute top-2.5 left-2.5 bg-[#263D2B] text-[#F5E3D8] text-[11px] font-medium tracking-[0.05em] px-2.5 py-0.5 rounded">
             {product.bestSellerBadgeText || 'Best Seller'}
           </div>
         )}
@@ -91,32 +91,32 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       {/* Product Information Section — Forest Green (#263D2B) with Cream (#F5E3D8) text & Nut Brown (#A66A3F) CTA */}
       <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between bg-[#263D2B] text-[#F5E3D8]">
         <div>
-          <div className="flex items-center gap-1.5 text-[11px] text-[#F5E3D8]/75 truncate">
+          <div className="flex items-center gap-1.5 text-[12px] text-[#F5E3D8]/75 truncate">
             <span className="truncate">{product.categoryName || 'Divine Organics'}</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono text-[10px] text-[#F5E3D8]/65 shrink-0">{product.sku}</span>
+            <span className="font-mono text-[11px] text-[#F5E3D8]/65 shrink-0">{product.sku}</span>
           </div>
 
           <Link to={`/products/${product.slug}`} className="block mt-1">
-            <h3 className="font-serif text-[15px] sm:text-base font-medium text-[#F5E3D8] group-hover:text-[#F5E3D8]/90 transition-colors leading-snug line-clamp-2 min-h-[2.5rem]">
+            <h3 className="font-serif text-[16.5px] sm:text-base font-medium text-[#F5E3D8] group-hover:text-[#F5E3D8]/90 transition-colors leading-snug line-clamp-2 min-h-[2.75rem]">
               {product.name}
             </h3>
           </Link>
 
           {/* Exact Synchronized Price & MRP for Selected Weight */}
-          <div className="mt-2 flex items-baseline justify-between gap-2">
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
             <div className="flex flex-wrap items-baseline gap-1.5">
-              <p className="text-sm sm:text-[15px] font-semibold text-[#F5E3D8] tabular-nums">
+              <p className="text-sm sm:text-base font-semibold text-[#F5E3D8] tabular-nums">
                 {formatINR(effectivePrice)}
               </p>
               {hasDiscount && selectedVariant?.price && (
-                <span className="text-[11px] text-[#F5E3D8]/55 line-through tabular-nums">
+                <span className="text-[12px] text-[#F5E3D8]/55 line-through tabular-nums">
                   {formatINR(selectedVariant.price)}
                 </span>
               )}
             </div>
             <span
-              className={`text-[11px] shrink-0 ${
+              className={`text-[12px] shrink-0 ${
                 outOfStock ? 'text-[#F5E3D8]/55 line-through' : 'text-[#F5E3D8]/80'
               }`}
             >
@@ -139,7 +139,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     type="button"
                     disabled={!variant.available}
                     onClick={() => setSelectedVariantId(variant.id)}
-                    className={`px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-medium border transition-colors whitespace-nowrap ${
+                    className={`px-2 py-1 rounded text-[11px] sm:text-xs font-medium border transition-colors whitespace-nowrap ${
                       isSelected
                         ? 'bg-[#A66A3F] border-[#A66A3F] text-[#F5E3D8]'
                         : 'bg-[#1D3021] border-[#F5E3D8]/25 text-[#F5E3D8]/85 hover:border-[#A66A3F]'
@@ -152,19 +152,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </div>
           ) : (
             selectedVariant?.weight && (
-              <p className="text-[11px] text-[#F5E3D8]/75 mt-1.5">
+              <p className="text-[12px] text-[#F5E3D8]/75 mt-1.5">
                 {selectedVariant.weight}
               </p>
             )
           )}
         </div>
 
-        <div className="mt-3.5 pt-3 border-t border-[#F5E3D8]/15 flex items-center gap-2">
+        <div className="mt-3.5 pt-3 border-t border-[#F5E3D8]/15 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <button
             type="button"
             disabled={outOfStock}
             onClick={() => addToCart(product, selectedVariant, 1)}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#A66A3F] text-[#F5E3D8] text-xs font-semibold hover:bg-[#8C5630] disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+            className="flex-1 min-h-[38px] inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#A66A3F] text-[#F5E3D8] text-xs font-semibold hover:bg-[#8C5630] disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
           >
             <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
             <span>{outOfStock ? 'Unavailable' : 'Add to Cart'}</span>
@@ -172,7 +172,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
           <Link
             to={`/products/${product.slug}`}
-            className="py-2 px-3 rounded-lg border border-[#F5E3D8]/35 text-[#F5E3D8] text-xs font-medium hover:bg-[#F5E3D8]/10 transition-colors whitespace-nowrap shrink-0"
+            className="min-h-[38px] inline-flex items-center justify-center py-2 px-3 rounded-lg border border-[#F5E3D8]/35 text-[#F5E3D8] text-xs font-medium hover:bg-[#F5E3D8]/10 transition-colors whitespace-nowrap shrink-0"
           >
             Details
           </Link>

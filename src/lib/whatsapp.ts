@@ -1,4 +1,4 @@
-import { OrderItem } from '../types';
+import { OrderItem, PaymentMethod } from '../types';
 import { formatINR } from './validation';
 
 export interface WhatsAppOrderPayload {
@@ -13,6 +13,8 @@ export interface WhatsAppOrderPayload {
   subtotal: number;
   discountAmount?: number;
   couponCode?: string;
+  paymentMethod?: PaymentMethod;
+  codFee?: number;
   total: number;
   hasPendingPricing: boolean;
   whatsappNumber: string;
@@ -25,9 +27,13 @@ export function normalizeWhatsAppDigits(rawNumber: string): string {
 }
 
 export function buildWhatsAppOrderMessage(payload: WhatsAppOrderPayload): string {
+  const isCod = payload.paymentMethod === 'cod';
+  const codFee = isCod ? (typeof payload.codFee === 'number' ? payload.codFee : 100) : 0;
+
   const lines: string[] = [
     '*DIVINE ORGANICS — NEW ORDER REQUEST*',
     `Order Reference: ${payload.orderNumber}`,
+    `Payment Method: ${isCod ? 'Cash on Delivery (COD)' : 'Online / Prepaid (UPI / Bank Transfer)'}`,
     '',
     '*Customer Details*',
     `Name: ${payload.customerName}`,
@@ -51,12 +57,20 @@ export function buildWhatsAppOrderMessage(payload: WhatsAppOrderPayload): string
 
   lines.push('');
   if (payload.hasPendingPricing && payload.subtotal === 0) {
-    lines.push('*Estimated Total:* Price to be confirmed by Divine Organics');
+    if (isCod) {
+      lines.push(`COD Delivery Charge: ${formatINR(codFee)}`);
+    }
+    lines.push('*Estimated Total:* Product price to be confirmed by Divine Organics');
   } else {
     lines.push(`Subtotal: ${formatINR(payload.subtotal)}`);
     if (payload.couponCode && payload.discountAmount && payload.discountAmount > 0) {
       lines.push(`Coupon (${payload.couponCode}): -${formatINR(payload.discountAmount)}`);
     }
+    lines.push(
+      isCod
+        ? `COD Delivery Charge: ${formatINR(codFee)}`
+        : 'Delivery Charge: Standard (Prepaid)'
+    );
     lines.push(
       `*Total Payable:* ${formatINR(payload.total)}${
         payload.hasPendingPricing ? ' (+ unpriced items to be confirmed)' : ''
